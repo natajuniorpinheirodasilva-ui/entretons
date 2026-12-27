@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.doc binary
+*.docx binary
+*.odt binary
+*.pdf binary
+*.rtf binary
+api/testdata/*.html binary

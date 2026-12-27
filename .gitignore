@@ -1,0 +1,10 @@
+data/
+api/*.exe
+web/node_modules/
+web/.next/
+web/out/
+web/.next-preview/
+web/next-env.d.ts
+web/*.tsbuildinfo
+.env*
+api/zz_test.go
