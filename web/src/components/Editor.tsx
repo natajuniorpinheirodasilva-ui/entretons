@@ -5,12 +5,13 @@ import type { Editor as TextEditor } from "@tiptap/react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "@/lib/api";
-import type { Page, Song, SongRange } from "@/lib/api";
+import type { Page, PageMusic, Song, SongRange } from "@/lib/api";
 import { chapterTitle, escapeText, toChapters, withTitle } from "@/lib/chapters";
 import { paperStyle, type Format } from "@/lib/paper";
 import { readUrl, UNTITLED, useBookId } from "@/lib/library";
 import { songName, toScenes } from "@/lib/scenes";
 import { selectSoundWords, type SoundMark } from "@/lib/soundMark";
+import { usePageFlow } from "@/lib/usePageFlow";
 import { usePageZoom } from "@/lib/usePageZoom";
 import Dialog from "./Dialog";
 import FormatDialog from "./FormatDialog";
@@ -116,10 +117,31 @@ export default function Editor() {
     if (pending.current.size === 0) setSaving(false);
   }, []);
 
+  const { awake, check, onLive, onEdge, isWriting } = usePageFlow({
+    pages: list,
+    fixed: !!format.now?.fixed,
+    onCreate: async (page, before) => {
+      try {
+        const made = await api.createPage(book, before);
+        setPages((all) => all && (all.some((p) => p.id === made.id) ? all : all.toSpliced(all.findIndex((p) => p.id === page.id) + 1, 0, made)));
+        return made;
+      } catch (e) {
+        setError((e as Error).message);
+        throw e;
+      }
+    },
+    onDiscard: (id) => {
+      dropPending(id);
+      setPages((all) => all && all.filter((p) => p.id !== id));
+      run(async () => void (await api.deletePages(book, [id])));
+    },
+  });
+
   const changeText = useCallback(
     (id: number, html: string, text: string) => {
       patch(id, { html, text });
-      setCurrentId(id);
+      if (isWriting(id)) setCurrentId(id); // and not a page that only got what did not fit in another
+      check(id);
       setChange(null);
       setSaving(true);
       clearTimeout(pending.current.get(id)?.timer);
@@ -132,7 +154,7 @@ export default function Editor() {
       }, SAVE_DELAY_MS);
       pending.current.set(id, { html, timer });
     },
-    [patch, run],
+    [patch, run, check, isWriting],
   );
 
   // Changes which pages there are, or their order, always from the latest text.
@@ -226,18 +248,19 @@ export default function Editor() {
   const setAudio = useCallback(
     (id: number, file: File) =>
       run(async () => {
-        patch(id, await api.setAudio(id, file));
+        const song = await api.setAudio(id, file);
+        setPages((all) => all && all.map((p) => (p.id === id ? { ...p, ...song, songLast: p.songLast && !!p.audioFile } : p)));
         setChange(null);
         setMusic(true); // where the start and end of the song are chosen
       }),
-    [patch, run],
+    [run],
   );
 
   const removeAudio = useCallback(
     (id: number) =>
       run(async () => {
         await api.removeAudio(id);
-        patch(id, NO_SONG);
+        patch(id, { ...NO_SONG, songLast: false });
       }),
     [patch, run],
   );
@@ -255,14 +278,21 @@ export default function Editor() {
     });
 
   const setPageMusic = useCallback(
-    (id: number, music: { silent: boolean; songEnds: boolean }) =>
+    ({ id, silent, songEnds, songLast }: Page, change: Partial<PageMusic>) =>
       run(async () => {
-        await api.setMusic(id, music);
-        patch(id, music);
+        await api.setMusic(id, { silent, songEnds, songLast, ...change });
+        patch(id, change);
       }),
     [patch, run],
   );
-  const setSilent = (page: Page, silent: boolean) => setPageMusic(page.id, { silent, songEnds: page.songEnds });
+  const setSilent = (page: Page, silent: boolean) => setPageMusic(page, { silent });
+
+  // Between a page and the next: either of them may be the one that says the song stops.
+  const setGoesOn = async (page: Page, goesOn: boolean) => {
+    const next = list[list.indexOf(page) + 1];
+    if (page.songLast === goesOn) await setPageMusic(page, { songLast: !goesOn });
+    if (goesOn && next?.songEnds) await setPageMusic(next, { songEnds: false });
+  };
 
   const onPage = (action: PageAction, page: Page) => {
     const at = list.findIndex((p) => p.id === page.id);
@@ -292,7 +322,7 @@ export default function Editor() {
   const makeDefault = (page: Page) =>
     run(async () => {
       setDefaultSong(await api.makeDefault(page.id));
-      patch(page.id, { ...NO_SONG, songEnds: true });
+      patch(page.id, { ...NO_SONG, songEnds: true, songLast: false });
     });
 
   const changeFormat = async (wanted: Format | null) => {
@@ -417,6 +447,9 @@ export default function Editor() {
               last={number === list.length}
               runsOn={/^<p[^>]*data-continues/.test(list[number]?.html ?? "")}
               focused={page.id === fresh}
+              awake={awake.has(page.id)}
+              onLive={onLive}
+              onEdge={onEdge}
               revision={revisions[page.id] ?? 0}
               onCurrent={setCurrentId}
               onText={changeText}
@@ -440,6 +473,8 @@ export default function Editor() {
           open={music}
           scene={scene}
           current={current}
+          previous={list[list.indexOf(current) - 1]}
+          next={list[list.indexOf(current) + 1]}
           playing={playing}
           onPlaying={changeSound}
           onAudio={setAudio}
@@ -447,7 +482,8 @@ export default function Editor() {
           onRange={setRange}
           defaultSong={defaultSong}
           onSilent={setSilent}
-          onSongEnds={(page, songEnds) => setPageMusic(page.id, { silent: page.silent, songEnds })}
+          onSongEnds={(page) => setPageMusic(page, { songEnds: true })}
+          onGoesOn={setGoesOn}
           onDefault={setDefault}
           onMakeDefault={(page) => (defaultSong ? setPromoting(page) : makeDefault(page))}
           onRemoveDefault={() => setRemovingDefault(true)}

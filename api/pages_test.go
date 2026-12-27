@@ -66,7 +66,7 @@ func TestOldBookAndRange(t *testing.T) {
 		{"/api/pages/1/audio/range", `{"start":121,"end":100}`, http.StatusBadRequest},
 		{"/api/pages/1/audio/range", `{"start":-1}`, http.StatusBadRequest},
 		{"/api/pages/9/audio/range", `{"start":1}`, http.StatusNotFound},
-		{"/api/pages/1/music", `{"silent":true}`, http.StatusOK},
+		{"/api/pages/1/music", `{"silent":true,"songLast":true}`, http.StatusOK},
 		{"/api/pages/1/chapter", `{"title":" O Vale "}`, http.StatusOK},
 	} {
 		if code, body := call("PUT", c.url, c.body); code != c.want {
@@ -78,7 +78,7 @@ func TestOldBookAndRange(t *testing.T) {
 	if err := json.Unmarshal([]byte(body), &pages); err != nil {
 		t.Fatal(err)
 	}
-	want := Page{ID: 1, HTML: "<p>antigo</p>", Text: "antigo", Chapter: "O Vale", Song: Song{"a.mp3", "", 121, 150.5, false}, Silent: true}
+	want := Page{ID: 1, HTML: "<p>antigo</p>", Text: "antigo", Chapter: "O Vale", Song: Song{"a.mp3", "", 121, 150.5, false}, Silent: true, SongLast: true}
 	if len(pages) != 1 || pages[0] != want {
 		t.Errorf("got %+v", pages)
 	}
@@ -299,4 +299,9 @@ func TestArrange(t *testing.T) {
 	check("restore in place", "nb*cda", "abcd")
 	call("/api/books/2/pages/move", `{"ids":[2,3],"before":6}`)
 	check("to another book", "nda", "ab*cbcd")
+	db.Exec(`UPDATE pages SET song_last = 1 WHERE id = 2`)
+	call("/api/books/2/pages/delete", `{"ids":[2]}`)
+	check("delete, with a song only for that page", "nda", "acbcd")
+	call("/api/books/2/pages/restore", `{"ids":[2]}`)
+	check("restore it", "nda", "ab*cbcd")
 }

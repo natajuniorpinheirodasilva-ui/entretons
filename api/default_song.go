@@ -107,7 +107,7 @@ func (a *App) handleMakeDefault(w http.ResponseWriter, r *http.Request) {
 		_, err = tx.Exec(replaceDefault, s.AudioFile, s.AudioName, s.AudioStart, s.AudioEnd, s.AudioLoop, book)
 	}
 	if err == nil {
-		_, err = tx.Exec(`UPDATE pages SET audio_file = '', audio_name = '', audio_start = 0, audio_end = 0, audio_loop = 1, song_ends = 1 WHERE id = ?`, id)
+		_, err = tx.Exec(`UPDATE pages SET audio_file = '', audio_name = '', audio_start = 0, audio_end = 0, audio_loop = 1, song_ends = 1, song_last = 0 WHERE id = ?`, id)
 	}
 	if err == nil {
 		err = tx.Commit()

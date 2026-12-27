@@ -7,6 +7,7 @@ import { AUDIO_TYPES, type Page } from "@/lib/api";
 import { chapterTitle } from "@/lib/chapters";
 import { songName } from "@/lib/scenes";
 import { useCurrentPage } from "@/lib/useCurrentPage";
+import type { Edge } from "@/lib/usePageFlow";
 import Cover from "./Cover";
 import FileButton from "./FileButton";
 import Menu from "./Menu";
@@ -20,12 +21,15 @@ type Props = {
   last: boolean;
   runsOn: boolean; // its last paragraph goes on in the next page
   focused: boolean;
+  awake: boolean; // see PageText
   revision: number; // changes when the text was changed outside its editor
   color: string | undefined;
   art: number;
   onCurrent: (id: number) => void;
   onText: (id: number, html: string, text: string) => void;
   onFocus: (editor: Editor) => void;
+  onLive: (id: number, editor: Editor | null) => void;
+  onEdge: (id: number, edge: Edge) => boolean;
   onAudio: (id: number, file: File) => Promise<void>;
   onAction: (action: PageAction, page: Page) => void;
 };
@@ -95,7 +99,7 @@ export default memo(function PageSheet(props: Props) {
           </Menu>
         </div>
       </div>
-      <PageText key={props.revision} id={page.id} html={page.html} number={number} focused={props.focused} onText={props.onText} onFocus={props.onFocus} onCurrent={onCurrent} />
+      <PageText key={props.revision} id={page.id} html={page.html} number={number} focused={props.focused} awake={props.awake} onText={props.onText} onFocus={props.onFocus} onCurrent={onCurrent} onLive={props.onLive} onEdge={props.onEdge} />
       <span className="sheet-folio" aria-hidden="true">
         {number}
       </span>

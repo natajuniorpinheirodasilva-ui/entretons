@@ -34,6 +34,7 @@ export function toScenes(pages: Page[], defaultSong: Song | null): Scene[] {
       last = { sound, silent: page.silent };
     }
     scenes[scenes.length - 1].pages.push({ page, number: i + 1 });
+    if (page.songLast) sound = fallback;
   });
   return scenes;
 }

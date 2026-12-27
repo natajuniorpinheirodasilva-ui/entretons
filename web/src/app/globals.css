@@ -374,8 +374,6 @@ input[type="range"]:disabled::-moz-range-thumb { visibility: hidden; }
 .reader-bar > div { display: flex; align-items: center; gap: 4px; }
 .reader-bar > div:last-child { justify-content: flex-end; }
 .running-title { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
-.reader-volume { display: flex; align-items: center; gap: 8px; width: 120px; margin-right: 8px; }
-.reader-volume input { --ink: var(--soft); }
 
 .turning { display: grid; grid-template-columns: minmax(72px, 1fr) minmax(0, 1200px) minmax(72px, 1fr); min-height: 0; touch-action: pinch-zoom; }
 .turn { display: grid; place-items: center; color: var(--soft); opacity: 0.55; transition: opacity 0.15s; }
@@ -420,6 +418,8 @@ input[type="range"]:disabled::-moz-range-thumb { visibility: hidden; }
 .reading-settings fieldset label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
 .layout-note { margin-top: 8px; color: var(--soft); font-size: 14px; }
 .reading-settings .themes label { background: var(--page); color: var(--ink); }
+.reader-volume label { display: grid; grid-template-columns: 60px 1fr 44px; align-items: center; gap: 12px; min-height: 32px; font-weight: 500; }
+.reader-volume output { color: var(--soft); text-align: right; font-variant-numeric: tabular-nums; }
 .reading-settings .switch:not(:checked) { background: var(--soft); }
 
 /* Sound effects */
@@ -538,7 +538,6 @@ input[type="range"]:disabled::-moz-range-thumb { visibility: hidden; }
   .topbar { padding-right: 12px; }
   .save { margin-left: 0; }
   .save span, .topbar .pill span { display: none; }
-  .reader-volume { display: none; }
   .turning { grid-template-columns: 0 minmax(0, 1fr) 0; padding: 0 22px; }
   .turn { visibility: hidden; }
   .reader-foot { padding: 0 22px; }

@@ -15,6 +15,7 @@ export type Page = Song & {
   chapter: string; // name of the chapter that starts on this page, if given by hand or by an import
   silent: boolean; // no music on this page only
   songEnds: boolean; // the song of the pages before stops here
+  songLast: boolean; // the song playing here stops after this page
 };
 
 const MAX_AUDIO_BYTES = 199 * 1024 * 1024; // the API takes 200 MB, form overhead included
@@ -95,7 +96,8 @@ export const setDefaultRange = (book: number, range: SongRange) => put(`${defaul
 export const removeDefault = (book: number) => request(defaultOf(book), { method: "DELETE" });
 export const makeDefault = (id: number) => request<Song>(`/api/pages/${id}/audio/make-default`, { method: "POST" });
 
-export const setMusic = (id: number, music: { silent: boolean; songEnds: boolean }) => put(`/api/pages/${id}/music`, music);
+export type PageMusic = Pick<Page, "silent" | "songEnds" | "songLast">;
+export const setMusic = (id: number, music: PageMusic) => put(`/api/pages/${id}/music`, music);
 
 export const AUDIO_TYPES = "audio/*,.mp3,.wav,.ogg,.opus,.m4a,.aac,.flac,.webm";
 export const IMPORT_TYPES = ".docx,.doc,.pdf,.odt,.rtf,.epub,.txt,.md,.markdown,.html,.htm";

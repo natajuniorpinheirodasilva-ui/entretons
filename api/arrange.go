@@ -143,7 +143,7 @@ func (a *App) setDeleted(w http.ResponseWriter, r *http.Request, deleted bool) {
 	})
 }
 
-// passSong copies the song of a page to the one after it, or takes the copy back.
+// passSong copies the song of a page to the one after it, unless it was to stop there, or takes the copy back.
 func passSong(tx *sql.Tx, id int64, give bool) error {
 	const next = ` WHERE id = (SELECT id FROM pages WHERE deleted = 0 AND book_id = (SELECT book_id FROM pages WHERE id = ?1)
 		AND position > (SELECT position FROM pages WHERE id = ?1) ORDER BY position LIMIT 1)`
@@ -152,7 +152,7 @@ func passSong(tx *sql.Tx, id int64, give bool) error {
 	if give {
 		query = `UPDATE pages SET (audio_file, audio_name, audio_start, audio_end, audio_loop) =
 			(SELECT audio_file, audio_name, audio_start, audio_end, audio_loop FROM pages WHERE id = ?1)` + next +
-			` AND audio_file = '' AND song_ends = 0 AND (SELECT audio_file FROM pages WHERE id = ?1) <> ''`
+			` AND audio_file = '' AND song_ends = 0 AND EXISTS (SELECT 1 FROM pages WHERE id = ?1 AND audio_file <> '' AND song_last = 0)`
 	}
 	_, err := tx.Exec(query, id)
 	return err

@@ -92,6 +92,7 @@ var laterColumns = []column{
 	{"audio_loop", "INTEGER NOT NULL DEFAULT 1"},
 	{"silent", "INTEGER NOT NULL DEFAULT 0"},    // no music on this page only
 	{"song_ends", "INTEGER NOT NULL DEFAULT 0"}, // the song of the pages before stops here
+	{"song_last", "INTEGER NOT NULL DEFAULT 0"}, // the song playing here stops after this page
 	{"book_id", "INTEGER NOT NULL DEFAULT 1"},   // from when there was one book: see adoptSingleBook
 	{"position", "INTEGER NOT NULL DEFAULT 0"},  // order in the book
 	{"deleted", "INTEGER NOT NULL DEFAULT 0"},   // when it was deleted, in seconds: see purge

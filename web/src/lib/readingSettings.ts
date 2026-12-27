@@ -32,10 +32,12 @@ export type Settings = {
   size: number;
   spacing: number;
   justify: boolean;
+  music: number; // volumes, 0 to 1
+  effects: number;
 };
 
 const KEY = "book:reading-settings";
-const DEFAULTS: Settings = { layout: "auto", zoom: 1, whole: false, theme: "light", face: "literata", size: SIZE.usual, spacing: 1.65, justify: false };
+const DEFAULTS: Settings = { layout: "auto", zoom: 1, whole: false, theme: "light", face: "literata", size: SIZE.usual, spacing: 1.65, justify: false, music: 1, effects: 1 };
 
 function load(): Settings {
   const defaults: Settings = { ...DEFAULTS, theme: document.documentElement.dataset.mode === "dark" ? "dark" : "light" };
@@ -49,7 +51,8 @@ function load(): Settings {
       saved.zoom <= ZOOM.max &&
       SPACINGS.some((s) => s.value === saved.spacing) &&
       saved.size >= SIZE.min &&
-      saved.size <= SIZE.max;
+      saved.size <= SIZE.max &&
+      [saved.music, saved.effects].every((v) => v >= 0 && v <= 1);
     return known ? saved : defaults;
   } catch {
     return defaults;

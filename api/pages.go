@@ -32,6 +32,7 @@ type Page struct {
 	Song
 	Silent   bool `json:"silent"`   // no music on this page only
 	SongEnds bool `json:"songEnds"` // the song of the pages before stops here
+	SongLast bool `json:"songLast"` // the song playing here stops after this page
 }
 
 type Song struct {
@@ -43,7 +44,7 @@ type Song struct {
 }
 
 func (a *App) handleListPages(w http.ResponseWriter, r *http.Request) {
-	rows, err := a.db.Query(`SELECT id, html, text, chapter, audio_file, audio_name, audio_start, audio_end, audio_loop, silent, song_ends
+	rows, err := a.db.Query(`SELECT id, html, text, chapter, audio_file, audio_name, audio_start, audio_end, audio_loop, silent, song_ends, song_last
 		FROM pages WHERE book_id = ? AND deleted = 0 ORDER BY position, id`, r.PathValue("book"))
 	if err != nil {
 		serverError(w, err)
@@ -53,7 +54,7 @@ func (a *App) handleListPages(w http.ResponseWriter, r *http.Request) {
 	pages := []Page{}
 	for rows.Next() {
 		var p Page
-		if err := rows.Scan(&p.ID, &p.HTML, &p.Text, &p.Chapter, &p.AudioFile, &p.AudioName, &p.AudioStart, &p.AudioEnd, &p.AudioLoop, &p.Silent, &p.SongEnds); err != nil {
+		if err := rows.Scan(&p.ID, &p.HTML, &p.Text, &p.Chapter, &p.AudioFile, &p.AudioName, &p.AudioStart, &p.AudioEnd, &p.AudioLoop, &p.Silent, &p.SongEnds, &p.SongLast); err != nil {
 			serverError(w, err)
 			return
 		}
@@ -97,17 +98,18 @@ func (a *App) handleSetChapter(w http.ResponseWriter, r *http.Request) {
 	a.updatePage(w, `UPDATE pages SET chapter = ? WHERE id = ?`, strings.TrimSpace(in.Title), r.PathValue("id"))
 }
 
-// handleSetMusic turns the music off on the page, or ends there the song of the pages before.
+// handleSetMusic turns the music off on the page, or ends a song before or after it.
 func (a *App) handleSetMusic(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Silent   bool `json:"silent"`
 		SongEnds bool `json:"songEnds"`
+		SongLast bool `json:"songLast"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&in); err != nil {
 		writeError(w, 400, "Pedido inválido.")
 		return
 	}
-	a.updatePage(w, `UPDATE pages SET silent = ?, song_ends = ? WHERE id = ?`, in.Silent, in.SongEnds, r.PathValue("id"))
+	a.updatePage(w, `UPDATE pages SET silent = ?, song_ends = ?, song_last = ? WHERE id = ?`, in.Silent, in.SongEnds, in.SongLast, r.PathValue("id"))
 }
 
 // handleSetRange chooses which part of the page's song plays.
@@ -156,7 +158,9 @@ func (a *App) handleSetAudio(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if _, err := a.db.Exec(`UPDATE pages SET audio_file = ?, audio_name = ?, audio_start = 0, audio_end = 0, audio_loop = 1 WHERE id = ?`,
+	// Where a song stops stays when it is replaced, but is not for a new one on a page that had none.
+	if _, err := a.db.Exec(`UPDATE pages SET song_last = song_last AND audio_file <> '',
+		audio_file = ?, audio_name = ?, audio_start = 0, audio_end = 0, audio_loop = 1 WHERE id = ?`,
 		song.AudioFile, song.AudioName, r.PathValue("id")); err != nil {
 		a.deleteFile(song.AudioFile)
 		serverError(w, err)
@@ -196,7 +200,7 @@ func (a *App) handleRemoveAudio(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if _, err := a.db.Exec(`UPDATE pages SET audio_file = '', audio_name = '' WHERE id = ?`, r.PathValue("id")); err != nil {
+	if _, err := a.db.Exec(`UPDATE pages SET audio_file = '', audio_name = '', song_last = 0 WHERE id = ?`, r.PathValue("id")); err != nil {
 		serverError(w, err)
 		return
 	}

@@ -32,8 +32,7 @@ export default function Reader() {
   const [visit, setVisit] = useState(0); // counts the jumps to a chapter
   const [pageId, setPageId] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
-  const [volume, setVolume] = useState(1);
-  const [open, setOpen] = useState<"contents" | "settings" | null>(null);
+  const [open, setOpen] = useState<"contents" | "settings" | "volume" | null>(null);
   const [settings, changeSettings] = useReadingSettings();
   const [error, setError] = useState("");
 
@@ -63,10 +62,11 @@ export default function Reader() {
   const scenes = toScenes(pages, defaultSong);
   const sceneOf = (id: number | null) => scenes.find((s) => s.pages.some(({ page }) => page.id === id));
   const scene = start ? sceneOf(pageId) : sceneOf(saved?.page ?? null) ?? scenes[0];
-  const { sounding } = useSceneMusic({ scene, defaultSong, playing, volume, onError: setError });
-  const effects = useSoundEffects({ sounds: book?.sounds ?? NO_SOUNDS, playing, volume, onError: setError });
+  const { sounding } = useSceneMusic({ scene, defaultSong, playing, volume: settings.music, onError: setError });
+  const effects = useSoundEffects({ sounds: book?.sounds ?? NO_SOUNDS, playing, volume: settings.effects, onError: setError });
   const hasMusic = scenes.some((s) => s.song);
-  const hasSound = hasMusic || pages.some((p) => p.html.includes("data-sound"));
+  const hasEffects = pages.some((p) => p.html.includes("data-sound"));
+  const quiet = (!hasMusic || settings.music === 0) && (!hasEffects || settings.effects === 0);
   const chapters = toChapters(pages).filter((c) => c.pages.some(({ page }) => page.text.trim()));
   const chapter = chapters.findIndex((c) => c.pages.some(({ page }) => page.id === pageId));
 
@@ -164,20 +164,10 @@ export default function Reader() {
         </div>
         <span className="running-title">{chapters[chapter]?.title || book?.title}</span>
         <div>
-          {hasSound && (
-            <label className="reader-volume">
-              <Volume2 size={18} />
-              <input
-                type="range"
-                aria-label="Volume"
-                min={0}
-                max={1}
-                step={0.01}
-                value={volume}
-                style={{ "--fill": `${volume * 100}%` } as React.CSSProperties}
-                onChange={(e) => setVolume(Number(e.target.value))}
-              />
-            </label>
+          {(hasMusic || hasEffects) && (
+            <button className="icon-button" aria-label="Volume" title="Volume" aria-expanded={open === "volume"} onClick={() => setOpen(open === "volume" ? null : "volume")}>
+              {quiet ? <VolumeX size={20} /> : <Volume2 size={20} />}
+            </button>
           )}
           {hasMusic && (
             <button
@@ -207,6 +197,12 @@ export default function Reader() {
 
       {open && <div className="reader-scrim" data-dim={open === "contents" || undefined} onClick={() => setOpen(null)} />}
       {open === "settings" && <ReadingSettings settings={settings} layout={layout} onChange={changeSettings} />}
+      {open === "volume" && (
+        <div className="reading-settings reader-volume" role="dialog" aria-label="Volume">
+          {hasMusic && <Volume label="Música" value={settings.music} onChange={(music) => changeSettings({ music })} />}
+          {hasEffects && <Volume label="Efeitos" value={settings.effects} onChange={(effects) => changeSettings({ effects })} />}
+        </div>
+      )}
       {open === "contents" && (
         <nav className="contents" aria-label="Capítulos">
           <div className="contents-head">
@@ -237,5 +233,23 @@ export default function Reader() {
         </nav>
       )}
     </div>
+  );
+}
+
+function Volume({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
+  return (
+    <label>
+      <span>{label}</span>
+      <input
+        type="range"
+        min={0}
+        max={1}
+        step={0.01}
+        value={value}
+        style={{ "--fill": `${value * 100}%` } as React.CSSProperties}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+      <output>{Math.round(value * 100)}%</output>
+    </label>
   );
 }

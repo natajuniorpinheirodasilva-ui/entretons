@@ -11,6 +11,8 @@ type Props = {
   open: boolean;
   scene: Scene;
   current: Page;
+  previous: Page | undefined;
+  next: Page | undefined;
   defaultSong: Song | null;
   playing: boolean;
   onPlaying: (playing: boolean) => void;
@@ -18,7 +20,8 @@ type Props = {
   onRemoveAudio: (id: number) => void;
   onRange: (source: Page | null, range: SongRange) => void; // null: the default song
   onSilent: (page: Page, silent: boolean) => void;
-  onSongEnds: (page: Page, ends: boolean) => void;
+  onSongEnds: (page: Page) => void;
+  onGoesOn: (page: Page, goesOn: boolean) => void; // whether its song plays on the next page too
   onDefault: (file: File) => Promise<void>;
   onMakeDefault: (page: Page) => void;
   onRemoveDefault: () => void;
@@ -31,8 +34,10 @@ const fill = (value: number, max: number) =>
 
 // Always mounted, since it plays the music even while closed.
 export default function MusicPanel(props: Props) {
-  const { open, scene, current, defaultSong, playing, onPlaying, onError } = props;
+  const { open, scene, current, previous, next, defaultSong, playing, onPlaying, onError } = props;
   const { song, source } = scene;
+  const goesOn = !current.songLast && !next?.songEnds;
+  const stopped = current.songEnds || !!previous?.songLast; // the song before did not come to this page
   const [volume, setVolume] = useState(1);
   const { gaveWay, seconds, duration, goTo } = useSceneMusic({ scene, defaultSong, playing, volume, onError });
 
@@ -75,6 +80,17 @@ export default function MusicPanel(props: Props) {
             onChange={(e) => props.onSilent(current, !e.target.checked)}
           />
         </label>
+        {source && !current.silent && !next?.audioFile && (
+          <>
+            <label className="row">
+              <span>Continuar nas próximas páginas</span>
+              <input type="checkbox" role="switch" className="switch" checked={goesOn} onChange={(e) => props.onGoesOn(current, e.target.checked)} />
+            </label>
+            {!goesOn && (
+              <p className="panel-note">{defaultSong ? "Na próxima página volta a música padrão." : "A música para no fim desta página."}</p>
+            )}
+          </>
+        )}
         {current.silent ? (
           <p className="panel-note">Esta página fica em silêncio. A música volta na próxima.</p>
         ) : song ? (
@@ -100,7 +116,7 @@ export default function MusicPanel(props: Props) {
                 </FileButton>
               )}
               {source && source.id !== current.id && (
-                <button onClick={() => props.onSongEnds(current, true)}>
+                <button onClick={() => props.onSongEnds(current)}>
                   <Undo2 size={18} />
                   {defaultSong ? "Voltar à música padrão aqui" : "Parar a música aqui"}
                 </button>
@@ -130,9 +146,9 @@ export default function MusicPanel(props: Props) {
             </FileButton>
           </div>
         )}
-        {current.songEnds && !current.audioFile && !current.silent && (
+        {previous && stopped && !current.audioFile && !current.silent && (
           <div className="panel-actions">
-            <button onClick={() => props.onSongEnds(current, false)}>
+            <button onClick={() => props.onGoesOn(previous, true)}>
               <Repeat size={18} />
               Continuar a música anterior
             </button>
