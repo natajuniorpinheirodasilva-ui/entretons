@@ -17,6 +17,12 @@ Depois abra o programa (um só, em uma porta só):
 
 Abra http://localhost:3000: a biblioteca, de onde se lê e se edita cada livro. O que é excluído fica guardado por 30 dias. Textos e áudios ficam em `data/`.
 
+No Windows, dá para ter um atalho na área de trabalho, que liga o programa e abre em janela própria (com o WebView2, que já vem no Windows 11). Ao fechar no X, ele pergunta se é para fechar ou deixar em segundo plano:
+
+    powershell -ExecutionPolicy Bypass -File criar-atalho.ps1
+
+Rode de novo depois de mudar algo em `api/`, com o programa fechado.
+
 Depois de mudar algo em `web/`, gere as telas de novo:
 
     cd web

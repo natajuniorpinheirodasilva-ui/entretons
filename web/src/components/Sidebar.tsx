@@ -50,7 +50,8 @@ export default function Sidebar(props: Props) {
     <aside className="sidebar">
       <div className="brand">
         <Link href="/" className="home" aria-label="Biblioteca" title="Biblioteca">
-          <Cover color="#16171a" art={3} size={28} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icon.svg" alt="" width={28} height={28} />
         </Link>
         <button className="book-title" title="Mudar o título do livro" onClick={onRename}>
           <span>{title || UNTITLED}</span>

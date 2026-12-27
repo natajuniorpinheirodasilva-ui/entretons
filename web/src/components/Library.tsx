@@ -8,10 +8,11 @@ import * as api from "@/lib/api";
 import type { Book } from "@/lib/api";
 import { coverImage } from "@/lib/coverImage";
 import { editUrl, loadPlace, readingTime, readUrl, UNTITLED } from "@/lib/library";
-import Cover, { BookCover } from "./Cover";
+import { BookCover } from "./Cover";
 import Dialog from "./Dialog";
 import FileButton from "./FileButton";
 import Menu from "./Menu";
+import ModeButton from "./ModeButton";
 import Notice from "./Notice";
 
 function status(book: Book) {
@@ -83,8 +84,10 @@ export default function Library() {
   return (
     <div className="library">
       <header>
-        <Cover color="#16171a" art={3} size={32} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/icon.svg" alt="" width={36} height={36} />
         <h1>Entretons</h1>
+        <ModeButton />
         {books && books.length > 0 && add}
       </header>
 

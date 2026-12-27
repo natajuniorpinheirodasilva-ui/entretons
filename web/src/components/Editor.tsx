@@ -11,15 +11,18 @@ import { paperStyle, type Format } from "@/lib/paper";
 import { readUrl, UNTITLED, useBookId } from "@/lib/library";
 import { songName, toScenes } from "@/lib/scenes";
 import { selectSoundWords, type SoundMark } from "@/lib/soundMark";
+import { usePageZoom } from "@/lib/usePageZoom";
 import Dialog from "./Dialog";
 import FormatDialog from "./FormatDialog";
 import FileButton from "./FileButton";
 import MusicPanel from "./MusicPanel";
+import ModeButton from "./ModeButton";
 import Notice from "./Notice";
 import PageSheet, { type PageAction } from "./PageSheet";
 import Sidebar, { type ChapterAction } from "./Sidebar";
 import SoundDialog from "./SoundDialog";
 import Toolbar from "./Toolbar";
+import ZoomControl from "./ZoomControl";
 
 const SAVE_DELAY_MS = 600;
 const NO_SONG: Song = { audioFile: "", audioName: "", audioStart: 0, audioEnd: 0, audioLoop: true };
@@ -53,6 +56,7 @@ export default function Editor() {
   const [music, setMusic] = useState(false); // music panel open
   const [sidebar, setSidebar] = useState<boolean | null>(null); // null: open on wide screens only
   const pending = useRef(new Map<number, Pending>());
+  const { pages: sheets, zoom, change: changeZoom } = usePageZoom();
 
   const run = useCallback(async (action: () => Promise<void>) => {
     try {
@@ -367,6 +371,7 @@ export default function Editor() {
           {saving ? <CloudUpload size={18} /> : <CloudCheck size={18} />}
           <span>{saving ? "Salvando…" : "Salvo"}</span>
         </span>
+        <ModeButton />
         <Link href={readUrl(book)} className="pill">
           <BookOpen size={18} />
           <span>Ler</span>
@@ -395,7 +400,12 @@ export default function Editor() {
       {error && <Notice alert text={error} onClose={() => setError("")} />}
       {change && !error && <Notice text={change.text} onUndo={() => undo(change)} onClose={() => setChange(null)} />}
 
-      <main className={format.now ? "on-paper" : undefined} style={format.now ? paperStyle(format.now) : undefined}>
+      <main
+        ref={sheets}
+        className={format.now ? "on-paper" : undefined}
+        data-enlarged={zoom > 1 || undefined}
+        style={{ ...(format.now && paperStyle(format.now)), "--zoom": zoom } as React.CSSProperties}
+      >
         {scenes.flatMap((s) =>
           s.pages.map(({ page, number }) => (
             <PageSheet
@@ -423,6 +433,7 @@ export default function Editor() {
           </button>
         )}
       </main>
+      <ZoomControl zoom={zoom} onChange={changeZoom} />
 
       {current && scene && (
         <MusicPanel

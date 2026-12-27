@@ -8,10 +8,11 @@ import type { Page, Song, Sound } from "@/lib/api";
 import { toChapters } from "@/lib/chapters";
 import { editUrl, loadPlace, readingTime, savePlace, UNTITLED, useBookId, type Place } from "@/lib/library";
 import { sheetSize, type Format } from "@/lib/paper";
-import { useReadingSettings } from "@/lib/readingSettings";
+import { SIZE, useReadingSettings, ZOOM } from "@/lib/readingSettings";
 import { songName, toScenes } from "@/lib/scenes";
 import { useSceneMusic } from "@/lib/useSceneMusic";
 import { useSoundEffects } from "@/lib/useSoundEffects";
+import { useZoomGestures } from "@/lib/useZoomGestures";
 import { BookCover } from "./Cover";
 import Notice from "./Notice";
 import ReadingPages from "./ReadingPages";
@@ -76,6 +77,15 @@ export default function Reader() {
     return (sheet.letter * window.innerWidth) / sheet.width < 11;
   };
   const layout = !format ? null : settings.layout !== "auto" ? settings.layout : small() ? "screen" : "original";
+
+  // The same as the buttons in "Aparência do texto": the page of the original, the letters when adapted.
+  useZoomGestures((by) => {
+    const { zoom, size } = settings;
+    const within = ({ min, max }: { min: number; max: number }, value: number) => Math.min(max, Math.max(min, value));
+    if (!start) return;
+    if (layout === "original") changeSettings({ whole: false, zoom: by ? within(ZOOM, Math.round((zoom + by * ZOOM.step) * 10) / 10) : 1 });
+    else changeSettings({ size: by ? within(SIZE, size + by * SIZE.step) : SIZE.usual });
+  });
 
   const onPlace = useCallback(
     (place: Place, progress: number) => {

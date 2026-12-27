@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 
 export const THEMES = [
   { value: "light", label: "Claro" },
@@ -19,7 +19,7 @@ export const SPACINGS = [
   { value: 1.9, label: "Solto" },
 ] as const;
 
-export const SIZE = { min: 15, max: 34, step: 1 };
+export const SIZE = { min: 15, max: 34, step: 1, usual: 20 };
 
 export const ZOOM = { min: 0.6, max: 2, step: 0.1 };
 
@@ -35,11 +35,12 @@ export type Settings = {
 };
 
 const KEY = "book:reading-settings";
-const DEFAULTS: Settings = { layout: "auto", zoom: 1, whole: false, theme: "light", face: "literata", size: 20, spacing: 1.65, justify: false };
+const DEFAULTS: Settings = { layout: "auto", zoom: 1, whole: false, theme: "light", face: "literata", size: SIZE.usual, spacing: 1.65, justify: false };
 
 function load(): Settings {
+  const defaults: Settings = { ...DEFAULTS, theme: document.documentElement.dataset.mode === "dark" ? "dark" : "light" };
   try {
-    const saved = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") } as Settings;
+    const saved = { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") } as Settings;
     const known =
       THEMES.some((t) => t.value === saved.theme) &&
       FACES.some((f) => f.value === saved.face) &&
@@ -49,10 +50,16 @@ function load(): Settings {
       SPACINGS.some((s) => s.value === saved.spacing) &&
       saved.size >= SIZE.min &&
       saved.size <= SIZE.max;
-    return known ? saved : DEFAULTS;
+    return known ? saved : defaults;
   } catch {
-    return DEFAULTS;
+    return defaults;
   }
+}
+
+// The book gets light or dark together with the app, unless it is in another colour.
+export function followMode(mode: "light" | "dark") {
+  const settings = load();
+  if (settings.theme === "light" || settings.theme === "dark") localStorage.setItem(KEY, JSON.stringify({ ...settings, theme: mode }));
 }
 
 // How this person likes to read, remembered in the browser.
@@ -60,7 +67,7 @@ export function useReadingSettings() {
   const [settings, setSettings] = useState(DEFAULTS);
   // The server does not know the choice, so it can only be read after the first render.
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => setSettings(load()), []);
+  useLayoutEffect(() => setSettings(load()), []);
   const change = useCallback((part: Partial<Settings>) => {
     setSettings((all) => {
       const next = { ...all, ...part };

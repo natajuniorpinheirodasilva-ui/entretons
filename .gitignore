@@ -1,5 +1,6 @@
 data/
 api/*.exe
+api/*.exe~
 web/node_modules/
 web/.next/
 web/out/

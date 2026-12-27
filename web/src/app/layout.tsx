@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Alegreya, Atkinson_Hyperlegible, Figtree, Literata } from "next/font/google";
+import AppWindow from "@/components/AppWindow";
+import { modeScript } from "@/lib/modeScript";
 import "./globals.css";
 
 const literata = Literata({ variable: "--font-literata", subsets: ["latin"], style: ["normal", "italic"] });
@@ -15,8 +17,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${literata.variable} ${alegreya.variable} ${atkinson.variable} ${ui.variable}`}>
-      <body>{children}</body>
+    <html lang="pt-BR" className={`${literata.variable} ${alegreya.variable} ${atkinson.variable} ${ui.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: modeScript }} />
+      </head>
+      <body>
+        {children}
+        <AppWindow />
+      </body>
     </html>
   );
 }

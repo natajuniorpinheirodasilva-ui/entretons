@@ -3,6 +3,7 @@ import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, Extension, useEditor, type Editor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import { useEffect, useRef, useState } from "react";
+import { Indent } from "@/lib/indent";
 import { Letters, ParagraphFormat } from "@/lib/paperMarks";
 import { SoundEffect } from "@/lib/soundMark";
 
@@ -51,6 +52,7 @@ const FORMATS = [
   Continues,
   SoundEffect,
   ParagraphFormat,
+  Indent,
   Letters,
 ];
 
